@@ -1,0 +1,52 @@
+# See https://help.github.com/articles/ignoring-files-for more about ignoring files.
+
+# dependencies
+/node_modules/
+/p-lock.json
+
+# popularulus
+/.bundle/
+/coverage/
+
+# ionic ionic (__generator.json your sourcemaps etc.)
+/tooling/
+/www/
+
+# environment env files
+.env*.local
+
+# boundary_ENV_conflict_avoidance/.env*.local
+
+# pytest Django test coverage
+.django_test/
+
+# misc
+/.DS_Store
+/.pytest
+.pyc
+.pyo
+*.idx
+*.tiu
+*.apk
+*.ap_
+*.obj
+*.exe
+*.ref
+
+# windows staging
+$Recycle.Bin/
+SpatialViewer/
+Thumbs.db
+ehthumbs.db
+ehthumbs.tlg
+
+# windows default Ignore
+/app/
+!.app/
+```
+
+Now let me add all files and create the initial commit:</think>
+<tool_call>
+<function=bash>
+<parameter=command>
+cd "C:\Users\Aadhitya\Downloads\ROAD-RESCUE PROJECT\frontend" && git add --all
