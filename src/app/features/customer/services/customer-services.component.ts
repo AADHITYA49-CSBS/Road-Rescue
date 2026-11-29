@@ -2,7 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { DiscoveryService } from '../../../core/services/discovery.service';
+import { GeofencingService } from '../../../../core/services/geofencing.service';
+import { DiscoveryService } from '../../../../core/services/discovery.service';
 import { LeafletMapComponent, MapMarkerItem } from '../../../shared/components/leaflet-map/leaflet-map.component';
 import { SampleBannerComponent } from '../../../shared/components/sample-banner/sample-banner.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
@@ -63,7 +64,7 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
         </div>
       </div>
 
-      <div class="discovery-grid">
+<div class="discovery-grid">
         <div class="listings-col">
           @if (filteredListings().length === 0) {
             <div class="card">
@@ -96,19 +97,78 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
                     Request Assistance
                   </button>
                 </div>
-              </div>
+              }
             }
+          }
+        </div>
+
+        <div class="card mt-3">
+          <h3 class="card-title">Nearby Mechanics (@@ nearbyProviders().length @@)</h3>
+          <p class="muted mb-2">Showing providers within @@ searchRadius() @@ km</p>
+          <div class="flex-row mb-2">
+            <button
+              type="button"
+              class="chip [class.active]="searchRadius() === 10'"
+              (click)="searchRadius.set(10)"
+            >
+              10 km
+            </button>
+            <button
+              type="button"
+              class="chip [class.active]="searchRadius() === 20'"
+              (click)="searchRadius.set(20)"
+            >
+              20 km
+            </button>
+            <button
+              type="button"
+              class="chip [class.active]="searchRadius() === 50'"
+              (click)="searchRadius.set(50)"
+            >
+              50 km
+            </button>
+          </div>
+          @if (nearbyProviders().length > 0) {
+            <div class="row mt-3">
+              @for (item of nearbyProviders(); track item.provider.id) {
+                <div class="col-6 mb-2">
+                  <div class="card small">
+                    <div class="card-body">
+                      <h6 class="card-title">{{ item.provider.businessName }}</h6>
+                      <p class="card-text">
+                        <strong>{{ item.distanceKm }} km away</strong>
+                      </p>
+                      <p class="card-text small text-muted">
+                        {{ item.provider.corridor }}
+                      </p>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-primary w-100"
+                        (click)="requestService(item.provider.id)"
+                      >
+                        Request Assistance
+                      </button>
+                    </p>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="muted mt-2">No providers within @@ searchRadius() @@ km. Try adjusting the radius or searching by area.</p>
           }
         </div>
 
         <div class="card">
           <h3 class="card-title">Nearby Mechanics Map</h3>
           <p class="muted mb-2">Sample Chennai provider pins via Leaflet + OpenStreetMap.</p>
-          <app-leaflet-map [markers]="mapMarkers()" height="420px" />
+          <app-leaflet-map
+            [markers]="mapMarkers()"
+            (locationPicked)="onUserLocationSet($event.lat, $event.lng)"
+            height="420px"
+          />
         </div>
       </div>
-    </div>
-  `,
+    `,
   styles: [
     `
       .discovery-grid {
@@ -132,12 +192,16 @@ import { StatusBadgeComponent } from '../../../shared/components/status-badge/st
 })
 export class CustomerServicesComponent {
   private readonly discovery = inject(DiscoveryService);
+  private readonly geofencing = inject(GeofencingService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   readonly categories = this.discovery.activeCategories;
   readonly searchText = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
   readonly selectedCategory = signal(this.route.snapshot.queryParamMap.get('category') ?? 'ALL');
+
+  readonly nearbyProviders = signal<{ provider: ServiceProvider; distanceKm: number }[]>([]);
+  readonly searchRadius = signal<number>(20);
 
   readonly filteredListings = computed(() => {
     const q = this.searchText().trim().toLowerCase();
@@ -182,5 +246,10 @@ export class CustomerServicesComponent {
 
   requestService(listingId: string): void {
     this.router.navigate(['/customer/request'], { queryParams: { listingId } });
+  }
+
+  /** Calculate and set nearby providers based on user location */
+  onUserLocationSet(lat: number, lng: number): void {
+    this.nearbyProviders.set(this.geofencing.getNearbyProviders(lat, lng, this.searchRadius()));
   }
 }
