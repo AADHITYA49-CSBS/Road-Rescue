@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, inject } from '@angular/core';
 import { ServiceProvider } from '../models/app.models';
 import { DiscoveryService } from './discovery.service';
 
@@ -68,7 +68,7 @@ export class GeofencingService {
 
     // Filter by radius and sort by distance (closest first)
     return providersWithDistance
-      .filter((item) => item.distanceKm <= radiusKm)
-      .sort((a, b) => a.distanceKm - b.distanceKm);
+      .filter((item: { provider: ServiceProvider; distanceKm: number }) => item.distanceKm <= radiusKm)
+      .sort((a: { distanceKm: number }, b: { distanceKm: number }) => a.distanceKm - b.distanceKm);
   }
 }
